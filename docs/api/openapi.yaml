@@ -552,6 +552,8 @@ paths:
                   description: >-
                     UTF-8 comma-delimited text, up to 5000 product rows. Required headers are
                     sku, name, category, type, unit, listPrice and unitCost. description is optional.
+                    Fields cannot contain NUL characters. Comma-grouped prices and costs must use
+                    three-digit groups in the whole amount, for example "1,234.50".
                 onConflict:
                   type: string
                   description: Defaults to SKIP in a preview and is required for a commit.

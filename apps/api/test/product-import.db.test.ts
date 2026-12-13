@@ -74,7 +74,8 @@ describe.skipIf(!TEST_DATABASE_URL)('product CSV import (DF-015)', () => {
     SELECT o.slug, p.id, p.sku, p.name, p.list_price_minor::int AS price,
            p.unit_cost_minor::int AS cost, p.description, p.active
       FROM products p JOIN organizations o ON o.id=p.organization_id
-     WHERE p.sku LIKE 'SKU-%' ORDER BY o.slug,p.sku
+     WHERE p.sku IN ('SKU-OLD', 'SKU-NEW', 'SKU-BAD', 'SKU-BAD-GROUP', 'SKU-NUL', 'SKU-ROLLBACK')
+     ORDER BY o.slug, p.sku
   `)
     ).rows;
 
@@ -110,6 +111,35 @@ describe.skipIf(!TEST_DATABASE_URL)('product CSV import (DF-015)', () => {
     expect(invalid.body.error.details).toEqual(response.body.data.errors);
     expect(await catalogue()).toEqual(before);
     expect(await audit()).toEqual([]);
+  });
+
+  it('rejects malformed price grouping and NUL text before committing any rows', async () => {
+    const before = await catalogue();
+    const priorAudit = await audit();
+    const csv = importCsv(
+      [
+        existing,
+        'SKU-BAD-GROUP,Bad,Test,ONE_TIME,each,"12,34","1,234.5,0",',
+        'SKU-NUL,Null,Test,ONE_TIME,each,1,0,"Null\u0000description"',
+      ].join('\n'),
+    );
+    const preview = await submit(pricing, csv, '?dryRun=true', 'UPDATE');
+    expect(preview.status).toBe(200);
+    expect(preview.body.data).toMatchObject({
+      updated: 1,
+      rows: [{ row: 2, sku: 'SKU-OLD', listPriceMinor: 123450, action: 'UPDATE' }],
+      errors: [
+        { row: 3, path: 'listPrice', message: expect.stringContaining('three-digit') },
+        { row: 3, path: 'unitCost', message: expect.stringContaining('three-digit') },
+        { row: 4, path: 'description', message: expect.stringContaining('NUL') },
+      ],
+    });
+
+    const invalid = await submit(pricing, csv, '?dryRun=false', 'UPDATE');
+    expect(invalid.status).toBe(422);
+    expect(invalid.body.error.details).toEqual(preview.body.data.errors);
+    expect(await catalogue()).toEqual(before);
+    expect(await audit()).toEqual(priorAudit);
   });
 
   it('applies SKIP and UPDATE to the local tenant, producing one audit event per commit', async () => {
@@ -271,11 +301,17 @@ describe.skipIf(!TEST_DATABASE_URL)('product CSV import (DF-015)', () => {
         Array.from(
           { length: MAX_PRODUCT_IMPORT_ROWS + 1 },
           (_, index) => `ITEM-${index},A,Test,ONE_TIME,each,1,0,`,
-        ).join('\n'),
+        )
+          .concat('UNREAD,"unclosed')
+          .join('\n'),
       ),
     );
     expect(tooMany.body.data.errors).toMatchObject([
-      { row: MAX_PRODUCT_IMPORT_ROWS + 2, path: 'csv' },
+      {
+        row: MAX_PRODUCT_IMPORT_ROWS + 2,
+        path: 'csv',
+        message: `CSV must contain at most ${MAX_PRODUCT_IMPORT_ROWS} products`,
+      },
     ]);
     expect(tooMany.body.data.rows).toEqual([]);
   });

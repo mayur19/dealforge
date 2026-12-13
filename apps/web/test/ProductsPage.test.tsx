@@ -170,7 +170,7 @@ describe('AppShell', () => {
 
 it('previews an uploaded CSV, invalidates preview on policy changes, and refreshes after commit', async () => {
   const csv =
-    'sku,name,category,type,unit,listPrice,unitCost\nNEW-1,New,Test,ONE_TIME,each,1.05,0.35';
+    'sku,name,category,type,unit,listPrice,unitCost\nNEW-1,Café �,Test,ONE_TIME,each,1.05,0.35';
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method !== 'POST')
       return json(200, {
@@ -193,7 +193,7 @@ it('previews an uploaded CSV, invalidates preview on policy changes, and refresh
           {
             row: 2,
             sku: 'NEW-1',
-            name: 'New',
+            name: 'Café �',
             category: 'Test',
             type: 'ONE_TIME',
             unit: 'each',
@@ -207,7 +207,7 @@ it('previews an uploaded CSV, invalidates preview on policy changes, and refresh
   });
   vi.stubGlobal('fetch', fetchMock);
   renderWith('PRICING_MANAGER', <ProductsPage />);
-  const file = new File([csv], 'fictional.csv', { type: 'text/csv' });
+  const file = new File(['\uFEFF', csv], 'fictional.csv', { type: 'text/csv' });
   fireEvent.change(screen.getByLabelText('Product CSV'), { target: { files: [file] } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
   expect(await screen.findByText('NEW-1')).toBeInTheDocument();
@@ -226,6 +226,28 @@ it('previews an uploaded CSV, invalidates preview on policy changes, and refresh
     ['/api/v1/products/import?dryRun=false', { csv, onConflict: 'UPDATE' }],
   ]);
   expect(fetchMock.mock.calls.filter(([, init]) => init?.method !== 'POST')).toHaveLength(2);
+});
+
+it('rejects an invalid UTF-8 CSV before any import request', async () => {
+  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+    json(200, {
+      success: true,
+      data: [],
+      error: null,
+      meta: { total: 0, page: 1, limit: 20 },
+    }),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+  renderWith('PRICING_MANAGER', <ProductsPage />);
+
+  const malformedUtf8 = new Uint8Array([0xc3, 0x28]);
+  const file = new File([malformedUtf8], 'invalid.csv', { type: 'text/csv' });
+  fireEvent.change(screen.getByLabelText('Product CSV'), { target: { files: [file] } });
+  fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('The CSV file must use valid UTF-8.');
+  expect(screen.getByRole('button', { name: 'Commit import' })).toBeDisabled();
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
 });
 
 it('presents server row errors and prevents committing an invalid preview', async () => {

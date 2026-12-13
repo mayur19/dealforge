@@ -16,12 +16,20 @@ interface Props {
   readonly onImported: (result: ProductImportResult) => void;
 }
 
+class CsvReadError extends Error {}
+
 function readCsv(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('Could not read the CSV file.'));
-    reader.readAsText(file);
+    reader.onload = () => {
+      try {
+        resolve(new TextDecoder('utf-8', { fatal: true }).decode(reader.result as ArrayBuffer));
+      } catch {
+        reject(new CsvReadError('The CSV file must use valid UTF-8.'));
+      }
+    };
+    reader.onerror = () => reject(new CsvReadError('Could not read the CSV file.'));
+    reader.readAsArrayBuffer(file);
   });
 }
 
@@ -140,6 +148,8 @@ export function ProductImportForm({ currency, onImported }: Props) {
         const rowErrors = validationIssues.safeParse(cause.body.details);
         if (rowErrors.success) setIssues(rowErrors.data);
         setError(cause.body.message);
+      } else if (cause instanceof CsvReadError) {
+        setError(cause.message);
       } else {
         setError('Could not read or import the CSV. Try again.');
       }

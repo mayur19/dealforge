@@ -25,6 +25,7 @@ interface ParsedImport {
 }
 
 const allowedHeaders = new Set<string>([...PRODUCT_IMPORT_COLUMNS, 'description']);
+const groupedDecimal = /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
 const moneyPaths: Readonly<Record<string, string>> = {
   listPriceMinor: 'listPrice',
   unitCostMinor: 'unitCost',
@@ -42,6 +43,9 @@ function moneyValue(
   errors: ProductImportIssue[],
 ): number {
   try {
+    if (value.includes(',') && !groupedDecimal.test(value.trim())) {
+      throw new Error('Use commas only between three-digit groups in the whole amount');
+    }
     return parseDecimalToMinor(value, digits);
   } catch (error) {
     errors.push({
@@ -66,6 +70,11 @@ function parseRow(
       path: 'csv',
       message: `Expected ${headers.length} columns, received ${record.record.length}`,
     });
+    return null;
+  }
+  const invalidText = record.record.findIndex((value) => value.includes('\0'));
+  if (invalidText !== -1) {
+    errors.push({ row, path: headers[invalidText]!, message: 'NUL characters are not allowed' });
     return null;
   }
   const values = Object.fromEntries(
@@ -99,6 +108,8 @@ export function parseProductCsv(csv: string, digits: number): ParsedImport {
       info: true,
       relax_column_count: true,
       skip_empty_lines: true,
+      // Retain only the header, the allowed product rows, and the first overflowing row.
+      to: MAX_PRODUCT_IMPORT_ROWS + 2,
       trim: true,
     }) as unknown as CsvRecord[];
   } catch (error) {

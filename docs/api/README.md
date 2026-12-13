@@ -101,6 +101,8 @@ DEMO-101,"Desk, compact",Furniture,ONE_TIME,each,12.34,0.50,Fictional example
 Use UTF-8 and the headers above, in any order. The `description` column is optional.
 `type` is `ONE_TIME` or `RECURRING`. Decimal prices and costs use the organization
 currency and convert to integer minor units. Double-quote a field containing a comma.
+Prices and costs with commas must use three-digit grouping, such as "1,234.50".
+Files must contain valid UTF-8, and fields cannot contain NUL characters.
 Files may contain up to 5,000 products and 500,000 characters. The JSON request must
 also fit the application's 1 MB body limit. Repeated SKUs within one file are errors
 regardless of the conflict policy.
