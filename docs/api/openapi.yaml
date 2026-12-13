@@ -519,10 +519,12 @@ paths:
       tags:
         - Catalog
       summary: Preview or commit a CSV product import
-      description:
-        'Requires permission `catalog:write`. Not implemented yet: responds 501 with ticket
-        DF-015 after authentication and permission checks.'
-      x-status: pending
+      description: >-
+        Requires catalog:write. Preview returns parsed rows with their proposed actions and
+        validation errors, without writing to the database. Commit requires onConflict and
+        processes all rows and one import audit event in one transaction. Any validation
+        error rejects the whole commit. Amounts are in the organization currency.
+      x-status: implemented
       x-ticket: DF-015
       x-permission: catalog:write
       security:
@@ -540,15 +542,20 @@ paths:
           application/json:
             schema:
               type: object
-              required:
-                - csv
+              required: [csv]
+              additionalProperties: false
               properties:
                 csv:
                   type: string
+                  minLength: 1
+                  maxLength: 500000
+                  description: >-
+                    UTF-8 comma-delimited text, up to 5000 product rows. Required headers are
+                    sku, name, category, type, unit, listPrice and unitCost. description is optional.
                 onConflict:
-                  enum:
-                    - SKIP
-                    - UPDATE
+                  type: string
+                  description: Defaults to SKIP in a preview and is required for a commit.
+                  enum: [SKIP, UPDATE]
       responses:
         '200':
           description: OK
@@ -556,10 +563,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required:
-                  - success
-                  - data
-                  - error
+                required: [success, data, error]
                 properties:
                   success:
                     const: true
@@ -571,10 +575,10 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
-        '501':
-          $ref: '#/components/responses/NotImplemented'
   /products/{id}/options:
     get:
       operationId: listProductOptions
@@ -3515,6 +3519,7 @@ components:
         - updatedAt
     ImportResult:
       type: object
+      required: [dryRun, created, updated, skipped, rows, errors]
       properties:
         dryRun:
           type: boolean
@@ -3524,10 +3529,40 @@ components:
           type: integer
         skipped:
           type: integer
-        errors:
+        rows:
           type: array
           items:
             type: object
+            required: [row, sku, name, category, type, unit, listPriceMinor, unitCostMinor, action]
+            properties:
+              row:
+                type: integer
+                description: Physical line at the end of the CSV record, counting the header.
+              sku:
+                type: string
+              name:
+                type: string
+              category:
+                type: string
+              type:
+                enum: [ONE_TIME, RECURRING]
+              unit:
+                type: string
+              description:
+                type: string
+                description: Included when the CSV contains a description column.
+              listPriceMinor:
+                type: integer
+              unitCostMinor:
+                type: integer
+              action:
+                enum: [CREATE, UPDATE, SKIP]
+        errors:
+          type: array
+          description: Validation issues. A rejected commit returns these in error.details.
+          items:
+            type: object
+            required: [row, path, message]
             properties:
               row:
                 type: integer

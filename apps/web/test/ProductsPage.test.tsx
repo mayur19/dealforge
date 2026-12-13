@@ -70,6 +70,7 @@ describe('ProductsPage', () => {
     expect(await screen.findByText('EPS-SEAT')).toBeInTheDocument();
     expect(screen.getByText('Page 1 of 1 · 1 products')).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'New product' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Product CSV')).not.toBeInTheDocument();
   });
 
   it('shows an access message when the API forbids the catalog', async () => {
@@ -165,4 +166,98 @@ describe('AppShell', () => {
       expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument(),
     );
   });
+});
+
+it('previews an uploaded CSV, invalidates preview on policy changes, and refreshes after commit', async () => {
+  const csv =
+    'sku,name,category,type,unit,listPrice,unitCost\nNEW-1,New,Test,ONE_TIME,each,1.05,0.35';
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method !== 'POST')
+      return json(200, {
+        success: true,
+        data: [],
+        error: null,
+        meta: { total: 0, page: 1, limit: 20 },
+      });
+    const dryRun = url.endsWith('dryRun=true');
+    return json(200, {
+      success: true,
+      error: null,
+      data: {
+        dryRun,
+        created: 1,
+        updated: 0,
+        skipped: 0,
+        errors: [],
+        rows: [
+          {
+            row: 2,
+            sku: 'NEW-1',
+            name: 'New',
+            category: 'Test',
+            type: 'ONE_TIME',
+            unit: 'each',
+            action: 'CREATE',
+            listPriceMinor: 105,
+            unitCostMinor: 35,
+          },
+        ],
+      },
+    });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  renderWith('PRICING_MANAGER', <ProductsPage />);
+  const file = new File([csv], 'fictional.csv', { type: 'text/csv' });
+  fireEvent.change(screen.getByLabelText('Product CSV'), { target: { files: [file] } });
+  fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+  expect(await screen.findByText('NEW-1')).toBeInTheDocument();
+  const commit = screen.getByRole('button', { name: 'Commit import' });
+  expect(commit).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Existing SKUs'), { target: { value: 'UPDATE' } });
+  expect(commit).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+  expect(await screen.findByText('NEW-1')).toBeInTheDocument();
+  fireEvent.click(commit);
+  expect(await screen.findByText('Imported 1 new, 0 updated, 0 skipped.')).toBeInTheDocument();
+  const calls = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST');
+  expect(calls.map(([url, init]) => [url, JSON.parse(String(init?.body))])).toEqual([
+    ['/api/v1/products/import?dryRun=true', { csv, onConflict: 'SKIP' }],
+    ['/api/v1/products/import?dryRun=true', { csv, onConflict: 'UPDATE' }],
+    ['/api/v1/products/import?dryRun=false', { csv, onConflict: 'UPDATE' }],
+  ]);
+  expect(fetchMock.mock.calls.filter(([, init]) => init?.method !== 'POST')).toHaveLength(2);
+});
+
+it('presents server row errors and prevents committing an invalid preview', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? json(200, {
+            success: true,
+            error: null,
+            data: {
+              dryRun: true,
+              created: 0,
+              updated: 0,
+              skipped: 0,
+              rows: [],
+              errors: [{ row: 2, path: 'listPrice', message: 'Too many decimal places' }],
+            },
+          })
+        : json(200, {
+            success: true,
+            error: null,
+            data: [],
+            meta: { total: 0, page: 1, limit: 20 },
+          }),
+    ),
+  );
+  renderWith('PRICING_MANAGER', <ProductsPage />);
+  fireEvent.change(screen.getByLabelText('Product CSV'), {
+    target: { files: [new File(['synthetic'], 'invalid.csv')] },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Preview import' }));
+  expect(await screen.findByText(/Row 2.*listPrice.*Too many decimal places/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Commit import' })).toBeDisabled();
 });

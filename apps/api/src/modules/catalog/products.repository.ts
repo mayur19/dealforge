@@ -77,33 +77,86 @@ export function createProductRepository(db: Queryable) {
       return rows[0] ? toProduct(rows[0]) : null;
     },
 
+    async findExistingSkus(organizationId: string, skus: readonly string[]): Promise<string[]> {
+      if (skus.length === 0) return [];
+      const { rows } = await db.query<{ sku: string }>(
+        'SELECT sku FROM products WHERE organization_id = $1 AND sku = ANY($2::text[])',
+        [organizationId, skus],
+      );
+      return rows.map(({ sku }) => sku);
+    },
+
     async insert(
       organizationId: string,
       createdBy: string,
       input: CreateProductRequest,
     ): Promise<string> {
-      const { rows } = await db.query<{ id: string }>(
-        `INSERT INTO products (organization_id, sku, name, category, description, type, unit,
-                               list_price_minor, unit_cost_minor, active, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-         RETURNING id`,
+      return (await insertProduct(db, organizationId, createdBy, input, false))!;
+    },
+
+    async insertIfNew(
+      organizationId: string,
+      createdBy: string,
+      input: CreateProductRequest,
+    ): Promise<boolean> {
+      return (await insertProduct(db, organizationId, createdBy, input, true)) !== null;
+    },
+
+    async updateImportedProduct(
+      organizationId: string,
+      input: CreateProductRequest,
+      descriptionProvided: boolean,
+    ): Promise<boolean> {
+      const { rowCount } = await db.query(
+        `UPDATE products
+            SET name = $3, category = $4, type = $5, unit = $6, list_price_minor = $7,
+                unit_cost_minor = $8, description = COALESCE($9, description), updated_at = now()
+          WHERE organization_id = $1 AND sku = $2`,
         [
           organizationId,
           input.sku,
           input.name,
           input.category,
-          input.description,
           input.type,
           input.unit,
           input.listPriceMinor,
           input.unitCostMinor,
-          input.active,
-          createdBy,
+          descriptionProvided ? input.description : null,
         ],
       );
-      return rows[0]!.id;
+      return rowCount === 1;
     },
   };
 }
 
 export type ProductRepository = ReturnType<typeof createProductRepository>;
+
+async function insertProduct(
+  db: Queryable,
+  organizationId: string,
+  createdBy: string,
+  input: CreateProductRequest,
+  skipDuplicate: boolean,
+): Promise<string | null> {
+  const { rows } = await db.query<{ id: string }>(
+    `INSERT INTO products (organization_id, sku, name, category, description, type, unit,
+                           list_price_minor, unit_cost_minor, active, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+     ${skipDuplicate ? 'ON CONFLICT (organization_id, sku) DO NOTHING' : ''}
+     RETURNING id`,
+    [
+      organizationId,
+      input.sku,
+      input.name,
+      input.category,
+      input.description,
+      input.type,
+      input.unit,
+      input.listPriceMinor,
+      input.unitCostMinor,
+      input.active,
+      createdBy,
+    ],
+  );
+  return rows[0]?.id ?? null;
+}

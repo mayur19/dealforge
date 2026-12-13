@@ -104,8 +104,8 @@ its reasons with observed and threshold bps and a readable message
 `products_org_sku_key`, mapped to 409). Malformed ids return 404 rather than
 422 so the response does not distinguish "invalid" from "someone else's".
 
-**Planned:** edit and archive (DF-013), filters (DF-014), CSV import with
-preview (DF-015), options (DF-016), configuration validator (DF-017), bundles
+**Planned:** edit and archive (DF-013), filters (DF-014),
+options (DF-016), configuration validator (DF-017), bundles
 (DF-019, one nesting level).
 
 ```mermaid
@@ -129,10 +129,10 @@ sequenceDiagram
   end
 ```
 
-**CSV import (DF-015)** runs in two calls: `POST /products/import?mode=preview`
-parses and validates every row without writing; `mode=commit` re-parses the
-same file and applies all rows in one transaction with a single audit row
-carrying counts.
+**CSV import (DF-015)** uses `POST /api/v1/products/import?dryRun=true` to parse
+and validate rows without writing. `dryRun=false` revalidates the same file
+and applies the chosen `SKIP` or `UPDATE` policy in one transaction. The
+transaction includes one audit row with the resulting counts.
 
 ## 5. Pricing module (planned: DF-024 to DF-029)
 

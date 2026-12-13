@@ -31,7 +31,7 @@ Products, CSV import, configurable options, incompatibilities and bundles (FR-01
 | DF-012 | Build product catalog list and create screen                            | M1        | FR-01, §4.3       |            3 | ✅ Done    | DF-011         |
 | DF-013 | Edit and archive products with immutable quote snapshots                | M1        | FR-01, D-17       |            3 | ⏳ Pending | DF-011         |
 | DF-014 | Add catalog search and status/category filters                          | M1        | FR-01, §4.3       |            2 | ⏳ Pending | DF-011         |
-| DF-015 | Import products from CSV with preview, errors and SKU conflict handling | M1        | FR-01             |            5 | ⏳ Pending | DF-011         |
+| DF-015 | Import products from CSV with preview, errors and SKU conflict handling | M1        | FR-01             |            5 | ✅ Done    | DF-011         |
 | DF-016 | Build option groups and product options API                             | M1        | FR-03             |            4 | ⏳ Pending | DF-011         |
 | DF-017 | Implement option incompatibility rules and configuration validator      | M1        | FR-03, D-02, D-03 |            4 | ⏳ Pending | DF-016         |
 | DF-018 | Build product option and compatibility editor screen                    | M1        | FR-03, §4.5       |            4 | ⏳ Pending | DF-016, DF-017 |
@@ -126,9 +126,9 @@ PRD section 9 Playwright acceptance suite, accessibility, branding uploads and d
 | Metric                |  Value |
 | --------------------- | -----: |
 | Tickets               |     61 |
-| Done tickets          |     11 |
-| Pending tickets       |     50 |
-| Done hours            |     36 |
-| Pending hours         |    194 |
+| Done tickets          |     12 |
+| Pending tickets       |     49 |
+| Done hours            |     41 |
+| Pending hours         |    189 |
 | Total hours           |    230 |
-| % complete (by hours) | 15.7 % |
+| % complete (by hours) | 17.8 % |

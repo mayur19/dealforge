@@ -2,6 +2,7 @@ import { can } from '@dealforge/shared';
 import { useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import { ProductCreateForm } from './ProductCreateForm';
+import { ProductImportForm } from './ProductImportForm';
 import { ProductTable } from './ProductTable';
 import { PAGE_SIZE, useProductPage } from './useProductPage';
 
@@ -27,13 +28,22 @@ export function ProductsPage() {
         </p>
       </header>
       {can(user.role, 'catalog:write') ? (
-        <ProductCreateForm
-          currency={user.currencyCode}
-          onCreated={(product) => {
-            setNotice(`Created ${product.sku}.`);
-            reload();
-          }}
-        />
+        <>
+          <ProductCreateForm
+            currency={user.currencyCode}
+            onCreated={(product) => {
+              setNotice(`Created ${product.sku}.`);
+              reload();
+            }}
+          />
+          <ProductImportForm
+            currency={user.currencyCode}
+            onImported={({ created, updated, skipped }) => {
+              setNotice(`Imported ${created} new, ${updated} updated, ${skipped} skipped.`);
+              reload();
+            }}
+          />
+        </>
       ) : null}
       {notice ? (
         <p className="alert alert--ok" role="status">

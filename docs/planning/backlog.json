@@ -290,7 +290,7 @@
       "prdRefs": ["FR-01"],
       "adrRefs": ["ADR-0006", "ADR-0008"],
       "estimateHours": 5,
-      "status": "pending",
+      "status": "done",
       "dependsOn": ["DF-011"],
       "labels": ["backend", "frontend"],
       "description": "Upload a CSV, preview parsed rows with per-row validation errors, choose skip or update on SKU conflicts and commit in one transaction.",
