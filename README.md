@@ -14,7 +14,7 @@ proposals. See the [product requirements](docs/product/PRD.md).
 > pricing domain, the approval policy evaluator and the product catalog slice are
 > implemented and tested. Everything else is registered in the API contract,
 > visible in the UI and tracked in the [backlog](docs/planning/backlog.md):
-> 36 of 230 estimated hours done (15.7 %).
+> 41 of 230 estimated hours done (17.8 %).
 
 ## Project status
 
@@ -29,7 +29,9 @@ proposals. See the [product requirements](docs/product/PRD.md).
 | Approval policy evaluator (manager / finance routing with reasons)           | ✅ Implemented | DF-023           |
 | Product catalog API (list/create/get) and screen                             | ✅ Implemented | DF-011, DF-012   |
 | Full demo dataset, multi-role memberships, users, org settings               | ⏳ Pending     | DF-007 to DF-010 |
-| Catalog edit/archive, filters, CSV import, options, bundles                  | ⏳ Pending     | DF-013 to DF-020 |
+| Product CSV preview and import                                               | ✅ Implemented | DF-015           |
+| Catalog edit/archive and filters                                             | ⏳ Pending     | DF-013, DF-014   |
+| Catalog options and bundles                                                  | ⏳ Pending     | DF-016 to DF-020 |
 | Price books, rule persistence and editor, simulation, tax estimate           | ⏳ Pending     | DF-024 to DF-029 |
 | Customers, quotes, versions, calculation, lifecycle, revisions               | ⏳ Pending     | DF-030 to DF-040 |
 | Approval workflow, inbox, decisions                                          | ⏳ Pending     | DF-041 to DF-044 |

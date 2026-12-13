@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/authorize.js';
 import { adminPendingRoutes } from './admin/admin.routes.js';
 import { approvalsPendingRoutes } from './approvals/approvals.routes.js';
 import { catalogPendingRoutes } from './catalog/catalog.pending.js';
+import { createProductImportService } from './catalog/product-import.service.js';
 import { createProductsRouter } from './catalog/products.routes.js';
 import { createProductService } from './catalog/products.service.js';
 import { customerPortalPendingRoutes } from './customer-portal/customer-portal.routes.js';
@@ -46,7 +47,7 @@ export function productModules({ db }: ModuleDeps): readonly MountedModule[] {
   return [
     {
       path: '/products',
-      router: createProductsRouter(createProductService({ db })),
+      router: createProductsRouter(createProductService({ db }), createProductImportService(db)),
     },
     { path: '/', router: pendingRouter(PENDING_ROUTES, [requireAuth]) },
   ];

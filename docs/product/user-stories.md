@@ -46,7 +46,7 @@ fast and safe.
 
 - Archived products still display on historical quotes (D-17).
 - Import shows per-row errors before committing; SKU conflicts are resolved explicitly.
-- Refs: FR-01, D-17 · Tickets: DF-013, DF-014, DF-015 ⏳
+- Refs: FR-01, D-17 · Tickets: DF-013, DF-014 ⏳, DF-015 ✅
 
 **US-06: Configure options and incompatibilities.** As a pricing manager, I want to
 define option groups, options with price and cost deltas, and incompatible pairs, so

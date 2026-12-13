@@ -8,7 +8,6 @@ const write = [requirePermission('catalog:write')];
 export const catalogPendingRoutes: readonly PendingRoute[] = [
   { method: 'patch', path: '/products/:id', ticket: 'DF-013', guards: write },
   { method: 'post', path: '/products/:id/archive', ticket: 'DF-013', guards: write },
-  { method: 'post', path: '/products/import', ticket: 'DF-015', guards: write },
   { method: 'get', path: '/products/:id/options', ticket: 'DF-016', guards: read },
   { method: 'post', path: '/products/:id/options', ticket: 'DF-016', guards: write },
   { method: 'post', path: '/products/:id/incompatibilities', ticket: 'DF-017', guards: write },

@@ -21,7 +21,6 @@ describe('pending PRD §7 endpoints', () => {
     ['FINANCE_APPROVER', 'get', '/api/v1/reports/quotes', 'DF-050'],
     ['PRICING_MANAGER', 'post', `/api/v1/price-books/${ID}/publish`, 'DF-024'],
     ['PRICING_MANAGER', 'patch', `/api/v1/products/${ID}`, 'DF-013'],
-    ['PRICING_MANAGER', 'post', '/api/v1/products/import', 'DF-015'],
     ['SALES_REP', 'get', `/api/v1/products/${ID}/options`, 'DF-016'],
     ['SALES_REP', 'post', '/api/v1/pricing/simulate', 'DF-028'],
     ['CUSTOMER_VIEWER', 'post', `/api/v1/customer/quotes/${ID}/acknowledge`, 'DF-047'],

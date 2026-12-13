@@ -6,23 +6,24 @@ carries `x-status` (`implemented` or `pending`), `x-ticket` (backlog id) and `x-
 
 ## Status by endpoint group
 
-| Group                        | Paths                                                                | Status      | Tickets                |
-| ---------------------------- | -------------------------------------------------------------------- | ----------- | ---------------------- |
-| Health                       | `/api/health/live`, `/api/health/ready`                              | Implemented | DF-003                 |
-| Auth                         | `/auth/login`, `/auth/session`, `/auth/logout`, `/me`                | Implemented | DF-002                 |
-| Organization selection       | `/auth/organizations`                                                | Pending     | DF-008                 |
-| Products (list, create, get) | `/products`, `/products/{id}`                                        | Implemented | DF-011                 |
-| Catalog extensions           | product edit/archive, import, options, incompatibilities, `/bundles` | Pending     | DF-013 - DF-019        |
-| Pricing                      | `/price-books`, `/pricing-rules`, `/pricing/simulate`                | Pending     | DF-024 - DF-028        |
-| Customers                    | `/customers`, `/customers/{id}/contacts`                             | Pending     | DF-030                 |
-| Quotes                       | `/quotes`, `/quote-versions/{id}` and its actions                    | Pending     | DF-032 - DF-041        |
-| Approvals                    | `/approvals`, `/approvals/{id}/decision`                             | Pending     | DF-041 - DF-042        |
-| Proposals                    | `/quote-versions/{id}/print`, `/quote-versions/{id}/share`           | Pending     | DF-045 - DF-046        |
-| Customer portal              | `/customer/quotes`                                                   | Pending     | DF-047                 |
-| Reporting                    | `/reports/*`, `/notifications`, `/audit-logs`                        | Pending     | DF-049 - DF-053        |
-| Admin                        | `/users`, `/organization/settings`, `/organization/logo`             | Pending     | DF-009, DF-010, DF-059 |
+| Group                        | Paths                                                        | Status      | Tickets                |
+| ---------------------------- | ------------------------------------------------------------ | ----------- | ---------------------- |
+| Health                       | `/api/health/live`, `/api/health/ready`                      | Implemented | DF-003                 |
+| Auth                         | `/auth/login`, `/auth/session`, `/auth/logout`, `/me`        | Implemented | DF-002                 |
+| Organization selection       | `/auth/organizations`                                        | Pending     | DF-008                 |
+| Products (list, create, get) | `/products`, `/products/{id}`                                | Implemented | DF-011                 |
+| Product CSV import           | `/products/import`                                           | Implemented | DF-015                 |
+| Catalog extensions           | product edit/archive, options, incompatibilities, `/bundles` | Pending     | DF-013 - DF-019        |
+| Pricing                      | `/price-books`, `/pricing-rules`, `/pricing/simulate`        | Pending     | DF-024 - DF-028        |
+| Customers                    | `/customers`, `/customers/{id}/contacts`                     | Pending     | DF-030                 |
+| Quotes                       | `/quotes`, `/quote-versions/{id}` and its actions            | Pending     | DF-032 - DF-041        |
+| Approvals                    | `/approvals`, `/approvals/{id}/decision`                     | Pending     | DF-041 - DF-042        |
+| Proposals                    | `/quote-versions/{id}/print`, `/quote-versions/{id}/share`   | Pending     | DF-045 - DF-046        |
+| Customer portal              | `/customer/quotes`                                           | Pending     | DF-047                 |
+| Reporting                    | `/reports/*`, `/notifications`, `/audit-logs`                | Pending     | DF-049 - DF-053        |
+| Admin                        | `/users`, `/organization/settings`, `/organization/logo`     | Pending     | DF-009, DF-010, DF-059 |
 
-The contract has 67 operations: 9 implemented, 58 pending. Pending routes are registered with
+The contract has 67 operations: 10 implemented, 57 pending. Pending routes are registered with
 `pendingRouter`; they run authentication and permission guards exactly as the finished endpoint
 will, then answer `501 NOT_IMPLEMENTED` with `details.ticket`.
 
@@ -84,6 +85,36 @@ header; quote it when reporting a problem.
 | `NOT_IMPLEMENTED`          |  501 | Endpoint is in the contract but not built; `details.ticket` names the backlog item.                                                                                                                                                                                                                                                                |
 | `SERVICE_UNAVAILABLE`      |  503 | Readiness probe cannot reach PostgreSQL.                                                                                                                                                                                                                                                                                                           |
 | `INTERNAL_ERROR`           |  500 | Unexpected failure; details are logged server-side, never returned.                                                                                                                                                                                                                                                                                |
+
+## Product CSV import
+
+Pricing managers and sales admins can upload a CSV from the Product catalog. The same
+operation is available as `POST /api/v1/products/import` with the session cookie and
+CSRF token. Send JSON with `csv` and `onConflict` (`SKIP` or `UPDATE`). `dryRun=true`
+is the default. Set `dryRun=false` and supply a policy to commit.
+
+```csv
+sku,name,category,type,unit,listPrice,unitCost,description
+DEMO-101,"Desk, compact",Furniture,ONE_TIME,each,12.34,0.50,Fictional example
+```
+
+Use UTF-8 and the headers above, in any order. The `description` column is optional.
+`type` is `ONE_TIME` or `RECURRING`. Decimal prices and costs use the organization
+currency and convert to integer minor units. Double-quote a field containing a comma.
+Prices and costs with commas must use three-digit grouping, such as "1,234.50".
+Files must contain valid UTF-8, and fields cannot contain NUL characters.
+Files may contain up to 5,000 products and 500,000 characters. The JSON request must
+also fit the application's 1 MB body limit. Repeated SKUs within one file are errors
+regardless of the conflict policy.
+
+The preview reports proposed counts and actions for valid rows and identifies invalid
+rows by CSV line and field. A record spanning multiple lines is reported on its last
+line. Line endings are normalized to LF. Fix all errors before committing. A commit revalidates the CSV against current
+catalogue state, so its counts may differ from an earlier preview. `UPDATE` matches the
+SKU in the current organization and keeps the product ID, creation record and active
+state. Omitting `description` keeps a saved description. An empty description field
+clears it. The commit and its single audit event are atomic. A validation failure on commit returns
+row errors in `error.details` and leaves both the catalogue and audit trail unchanged.
 
 ## Pagination
 

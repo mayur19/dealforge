@@ -8,10 +8,10 @@ estimates; this page summarises them per milestone and sequences the remaining w
 
 | Metric              |              Value |
 | ------------------- | -----------------: |
-| Done                |  36 h (11 tickets) |
-| Pending             | 194 h (50 tickets) |
+| Done                |  41 h (12 tickets) |
+| Pending             | 189 h (49 tickets) |
 | Total               | 230 h (61 tickets) |
-| Complete (by hours) |             15.7 % |
+| Complete (by hours) |             17.8 % |
 
 What exists today: the foundation (launcher, auth, tenancy, audit, migrations, CI), the
 DealForge role model and permission matrix, the pure money / pricing-engine / approval-policy
@@ -24,7 +24,7 @@ every other PRD §4 screen renders a pending placeholder.
 | Milestone                              | Goal                                                                                        | Exit criteria                                                                                                                                                  | Estimate (h) | Done (h) | Status                               |
 | -------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -----------: | -------: | ------------------------------------ |
 | M0: Foundation                         | Running, secure, tenant-aware skeleton with the real actor model                            | `./run.sh` takes a fresh clone to a running app; auth, CSRF, audit, roles and seed in place; multi-role memberships, user admin and pricing settings delivered |           37 |       19 | In progress (DF-007..DF-010 pending) |
-| M1: Catalog and configuration          | Complete product catalog incl. options, incompatibilities and bundles (FR-01, FR-03, FR-04) | Catalog CRUD, CSV import, configuration validator rejecting D-02/D-03 cases, one-level bundles                                                                 |           38 |        7 | In progress (DF-011, DF-012 done)    |
+| M1: Catalog and configuration          | Complete product catalog incl. options, incompatibilities and bundles (FR-01, FR-03, FR-04) | Catalog CRUD, CSV import, configuration validator rejecting D-02/D-03 cases, one-level bundles                                                                 |           38 |       12 | In progress (3 of 10 tickets done)   |
 | M2: Pricing                            | Server-authoritative pricing on published, immutable price books (FR-02, FR-05, FR-07)      | Price books publishable and immutable; rules validated and stored as data; simulate endpoint returns the engine breakdown                                      |           31 |       10 | In progress (DF-021..DF-023 done)    |
 | M3: Customers and quotes               | Quote families with immutable versions and server-side calculation (FR-06, FR-07)           | Reps build, calculate, revise and compare quotes; tampered totals ignored; state machine enforced on server clock                                              |           43 |        0 | Pending                              |
 | M4: Approvals                          | Sequential approval workflow (FR-08)                                                        | Steps created from policy on submit; no self-approval; stale and duplicate decisions rejected                                                                  |           15 |        0 | Pending                              |

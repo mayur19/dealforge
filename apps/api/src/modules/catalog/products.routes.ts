@@ -1,14 +1,24 @@
-import { createProductSchema, productListQuerySchema, uuidSchema } from '@dealforge/shared';
+import {
+  createProductSchema,
+  productImportBodySchema,
+  productImportQuerySchema,
+  productListQuerySchema,
+  uuidSchema,
+} from '@dealforge/shared';
 import { Router } from 'express';
 import { asyncHandler } from '../../lib/async-handler.js';
 import { errors } from '../../lib/errors.js';
 import { sendOk } from '../../lib/http.js';
 import { parseOrThrow } from '../../lib/validate.js';
 import { requirePermission } from '../../middleware/authorize.js';
+import type { ProductImportService } from './product-import.service.js';
 import type { ProductService } from './products.service.js';
 
 /** /api/v1/products: list, create and read catalog products (DF-011). */
-export function createProductsRouter(service: ProductService): Router {
+export function createProductsRouter(
+  service: ProductService,
+  importProducts: ProductImportService,
+): Router {
   const router = Router();
 
   router.get(
@@ -27,6 +37,24 @@ export function createProductsRouter(service: ProductService): Router {
     asyncHandler(async (req, res) => {
       const input = parseOrThrow(createProductSchema, req.body);
       sendOk(res, await service.create(req.auth!.user, input, req.requestId), 201);
+    }),
+  );
+
+  router.post(
+    '/import',
+    requirePermission('catalog:write'),
+    asyncHandler(async (req, res) => {
+      const { dryRun } = parseOrThrow(productImportQuerySchema, req.query);
+      const { csv, onConflict } = parseOrThrow(productImportBodySchema, req.body);
+      if (!dryRun && onConflict === undefined) {
+        throw errors.validation([
+          { path: 'onConflict', message: 'Choose SKIP or UPDATE before committing' },
+        ]);
+      }
+      sendOk(
+        res,
+        await importProducts(req.auth!.user, csv, dryRun, onConflict ?? 'SKIP', req.requestId),
+      );
     }),
   );
 
